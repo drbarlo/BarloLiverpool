@@ -70,6 +70,7 @@ private:
     std::atomic<float>* v1_5751Param   = nullptr; // 0 = 12AX7, 1 = 5751
     std::atomic<float>* powerModeParam = nullptr; // 0=18W 2xEL84, 1=30W 4xEL84, 2=30W 2x5881, 3=36W 2xEL34
     std::atomic<float>* rectSSParam    = nullptr; // 0 = TUBE (EZ81 on 18W / GZ34 on 30-36W), 1 = SS
+    std::atomic<float>* hiBPlusParam   = nullptr; // 0 = 400V Express Tap (Default), 1 = 450V Hi-B+ Tap (5881/EL34 only)
     std::atomic<float>* activeParam    = nullptr;
 
     std::atomic<float>* osModeParam    = nullptr;
@@ -105,7 +106,7 @@ private:
 
     juce::AudioBuffer<float> dryBuffer;
     std::atomic<float> sagMeterAtomic   { 0.0f };
-    std::atomic<float> bPlusVoltsAtomic { 336.5f };
+    std::atomic<float> bPlusVoltsAtomic { 333.7f };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BarloLiverpoolAudioProcessor)
 };

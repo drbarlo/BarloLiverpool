@@ -16,7 +16,6 @@ void WreckLookAndFeel::drawRotarySlider (juce::Graphics& g,
     const float radius = boundsSize * 0.34f;
     const float angle = rotaryStartAngle + sliderPosProportional * (rotaryEndAngle - rotaryStartAngle);
 
-    // Classic Trainwreck etched dial tick marks around silver faceplate
     const int numTicks = 10;
     const float tickInner = radius + 4.5f;
     const float tickOuter = radius + 8.5f;
@@ -33,7 +32,6 @@ void WreckLookAndFeel::drawRotarySlider (juce::Graphics& g,
                     major ? 1.8f : 1.0f);
     }
 
-    // Classic Trainwreck Black Fluted Skirted Knob with Brushed Aluminum Cap
     g.setColour (juce::Colours::black.withAlpha (0.40f * alpha));
     g.fillEllipse (cx - radius + 1.8f, cy - radius + 3.0f, radius * 2.0f, radius * 2.0f);
 
@@ -44,7 +42,6 @@ void WreckLookAndFeel::drawRotarySlider (juce::Graphics& g,
     g.setColour (juce::Colour (0xff585c64).withAlpha (alpha));
     g.drawEllipse (cx - radius, cy - radius, radius * 2.0f, radius * 2.0f, 1.0f);
 
-    // Brushed aluminum top cap
     const float capR = radius * 0.64f;
     juce::ColourGradient aluCap (juce::Colour (0xfff4f5f7).withAlpha (alpha), cx - capR * 0.5f, cy - capR * 0.6f,
                                  juce::Colour (0xff9fa4ad).withAlpha (alpha), cx + capR * 0.5f, cy + capR * 0.7f, false);
@@ -53,7 +50,6 @@ void WreckLookAndFeel::drawRotarySlider (juce::Graphics& g,
     g.setColour (juce::Colour (0xff5e626a).withAlpha (alpha));
     g.drawEllipse (cx - capR, cy - capR, capR * 2.0f, capR * 2.0f, 0.9f);
 
-    // Crisp crimson/white Trainwreck indicator line
     const float ptrAngle = angle - juce::MathConstants<float>::halfPi;
     const float cosA = std::cos (ptrAngle);
     const float sinA = std::sin (ptrAngle);
@@ -344,16 +340,17 @@ void BarloLiverpoolAudioProcessorEditor::syncButtonsFromParams()
 {
     auto& apvts = audioProcessor.getAPVTS();
 
-    isHiInput  = (apvts.getRawParameterValue ("inputHi")->load() > 0.5f);
-    brightMode = juce::jlimit (0, 2, static_cast<int> (std::round (apvts.getRawParameterValue ("brightMode")->load())));
-    isV1_5751  = (apvts.getRawParameterValue ("v1_5751")->load() > 0.5f);
-    powerMode  = juce::jlimit (0, 3, static_cast<int> (std::round (apvts.getRawParameterValue ("powerMode")->load())));
-    isSSRect   = (apvts.getRawParameterValue ("rectSS")->load() > 0.5f);
-    isActive   = (apvts.getRawParameterValue ("active")->load() > 0.5f);
-    osMode     = juce::jlimit (0, 2, static_cast<int> (std::round (apvts.getRawParameterValue ("osMode")->load())));
-    autoHq     = (apvts.getRawParameterValue ("autoHqRender")->load() > 0.5f);
-    ge7Route   = juce::jlimit (0, 2, static_cast<int> (std::round (apvts.getRawParameterValue ("ge7Route")->load())));
-    shelfRoute = juce::jlimit (0, 2, static_cast<int> (std::round (apvts.getRawParameterValue ("shelfRoute")->load())));
+    isHiInput    = (apvts.getRawParameterValue ("inputHi")->load() > 0.5f);
+    brightMode   = juce::jlimit (0, 2, static_cast<int> (std::round (apvts.getRawParameterValue ("brightMode")->load())));
+    isV1_5751    = (apvts.getRawParameterValue ("v1_5751")->load() > 0.5f);
+    powerMode    = juce::jlimit (0, 3, static_cast<int> (std::round (apvts.getRawParameterValue ("powerMode")->load())));
+    isSSRect     = (apvts.getRawParameterValue ("rectSS")->load() > 0.5f);
+    isHiBPlusTap = (apvts.getRawParameterValue ("hiBPlusTap")->load() > 0.5f);
+    isActive     = (apvts.getRawParameterValue ("active")->load() > 0.5f);
+    osMode       = juce::jlimit (0, 2, static_cast<int> (std::round (apvts.getRawParameterValue ("osMode")->load())));
+    autoHq       = (apvts.getRawParameterValue ("autoHqRender")->load() > 0.5f);
+    ge7Route     = juce::jlimit (0, 2, static_cast<int> (std::round (apvts.getRawParameterValue ("ge7Route")->load())));
+    shelfRoute   = juce::jlimit (0, 2, static_cast<int> (std::round (apvts.getRawParameterValue ("shelfRoute")->load())));
 
     brOffBtn.setToggleState (brightMode == 0, juce::dontSendNotification);
     br100Btn.setToggleState (brightMode == 1, juce::dontSendNotification);
@@ -401,6 +398,7 @@ void BarloLiverpoolAudioProcessorEditor::timerCallback()
     const bool pV1   = (apvts.getRawParameterValue ("v1_5751")->load() > 0.5f);
     const int  pPwr  = juce::jlimit (0, 3, static_cast<int> (std::round (apvts.getRawParameterValue ("powerMode")->load())));
     const bool pRect = (apvts.getRawParameterValue ("rectSS")->load() > 0.5f);
+    const bool pTap  = (apvts.getRawParameterValue ("hiBPlusTap")->load() > 0.5f);
     const bool pAct  = (apvts.getRawParameterValue ("active")->load() > 0.5f);
     const int  pOs   = juce::jlimit (0, 2, static_cast<int> (std::round (apvts.getRawParameterValue ("osMode")->load())));
     const bool pHq   = (apvts.getRawParameterValue ("autoHqRender")->load() > 0.5f);
@@ -409,8 +407,8 @@ void BarloLiverpoolAudioProcessorEditor::timerCallback()
 
     bool needsRepaint = false;
     if (pHi != isHiInput || pBr != brightMode || pV1 != isV1_5751 || pPwr != powerMode ||
-        pRect != isSSRect || pAct != isActive || pOs != osMode || pHq != autoHq ||
-        pG7 != ge7Route || pSh != shelfRoute)
+        pRect != isSSRect || pTap != isHiBPlusTap || pAct != isActive || pOs != osMode ||
+        pHq != autoHq || pG7 != ge7Route || pSh != shelfRoute)
     {
         syncButtonsFromParams();
         needsRepaint = true;
@@ -448,9 +446,14 @@ void BarloLiverpoolAudioProcessorEditor::mouseDown (const juce::MouseEvent& e)
         }
     };
 
-    if (inputToggleBounds.contains (pos))      flipBoolParam ("inputHi");
-    else if (v1ToggleBounds.contains (pos))    flipBoolParam ("v1_5751");
-    else if (rectToggleBounds.contains (pos))  flipBoolParam ("rectSS");
+    if (inputToggleBounds.contains (pos))
+        flipBoolParam ("inputHi");
+    else if (v1ToggleBounds.contains (pos))
+        flipBoolParam ("v1_5751");
+    else if (rectToggleBounds.contains (pos))
+        flipBoolParam ("rectSS");
+    else if (bPlusTapToggleBounds.contains (pos) && powerMode >= 2) // Honest hardware guard: active on 5881 & EL34 only!
+        flipBoolParam ("hiBPlusTap");
 }
 
 void BarloLiverpoolAudioProcessorEditor::drawMiniToggle (juce::Graphics& g,
@@ -458,36 +461,38 @@ void BarloLiverpoolAudioProcessorEditor::drawMiniToggle (juce::Graphics& g,
                                                          const juce::String& topLabel,
                                                          const juce::String& bottomLabel,
                                                          bool isBottomSelected,
-                                                         juce::Colour activeCol)
+                                                         juce::Colour activeCol,
+                                                         bool isEnabledToggle)
 {
+    const float alpha = isEnabledToggle ? 1.0f : 0.34f;
     const auto f = area.toFloat();
     const float cx = f.getCentreX();
     const float cy = f.getCentreY();
 
-    g.setFont (juce::Font (juce::FontOptions (10.5f, juce::Font::bold)));
-    g.setColour (! isBottomSelected ? activeCol : juce::Colour (0xff6e6a62));
+    g.setFont (juce::Font (juce::FontOptions (9.8f, juce::Font::bold)));
+    g.setColour ((! isBottomSelected ? activeCol : juce::Colour (0xff6e6a62)).withAlpha (alpha));
     g.drawText (topLabel, area.getX(), area.getY() + 1, area.getWidth(), 15, juce::Justification::centred);
 
-    g.setColour (isBottomSelected ? activeCol : juce::Colour (0xff6e6a62));
+    g.setColour ((isBottomSelected ? activeCol : juce::Colour (0xff6e6a62)).withAlpha (alpha));
     g.drawText (bottomLabel, area.getX(), area.getBottom() - 16, area.getWidth(), 15, juce::Justification::centred);
 
-    g.setColour (juce::Colours::black.withAlpha (0.36f));
-    g.fillEllipse (cx - 11.0f, cy - 9.5f, 22.0f, 22.0f);
+    g.setColour (juce::Colours::black.withAlpha (0.36f * alpha));
+    g.fillEllipse (cx - 10.5f, cy - 9.0f, 21.0f, 21.0f);
 
-    juce::ColourGradient nutGrad (juce::Colour (0xfff4f5f7), cx - 8.5f, cy - 8.5f,
-                                  juce::Colour (0xff6f757d), cx + 8.5f, cy + 8.5f, false);
+    juce::ColourGradient nutGrad (juce::Colour (0xfff4f5f7).withAlpha (alpha), cx - 8.0f, cy - 8.0f,
+                                  juce::Colour (0xff6f757d).withAlpha (alpha), cx + 8.0f, cy + 8.0f, false);
     g.setGradientFill (nutGrad);
-    g.fillEllipse (cx - 10.5f, cy - 10.5f, 21.0f, 21.0f);
+    g.fillEllipse (cx - 10.0f, cy - 10.0f, 20.0f, 20.0f);
 
-    g.setColour (juce::Colour (0xff1a1d22));
-    g.fillEllipse (cx - 6.0f, cy - 6.0f, 12.0f, 12.0f);
+    g.setColour (juce::Colour (0xff1a1d22).withAlpha (alpha));
+    g.fillEllipse (cx - 5.5f, cy - 5.5f, 11.0f, 11.0f);
 
-    const float tipY = isBottomSelected ? (cy + 10.5f) : (cy - 10.5f);
-    juce::ColourGradient batGrad (juce::Colour (0xfffcfdfd), cx - 3.2f, cy,
-                                  juce::Colour (0xff788088), cx + 3.2f, tipY, false);
+    const float tipY = isBottomSelected ? (cy + 10.0f) : (cy - 10.0f);
+    juce::ColourGradient batGrad (juce::Colour (0xfffcfdfd).withAlpha (alpha), cx - 3.0f, cy,
+                                  juce::Colour (0xff788088).withAlpha (alpha), cx + 3.0f, tipY, false);
     g.setGradientFill (batGrad);
-    g.drawLine (cx, cy, cx, tipY, 4.8f);
-    g.fillEllipse (cx - 3.6f, tipY - 3.6f, 7.2f, 7.2f);
+    g.drawLine (cx, cy, cx, tipY, 4.5f);
+    g.fillEllipse (cx - 3.4f, tipY - 3.4f, 6.8f, 6.8f);
 }
 
 void BarloLiverpoolAudioProcessorEditor::paint (juce::Graphics& g)
@@ -501,7 +506,6 @@ void BarloLiverpoolAudioProcessorEditor::paint (juce::Graphics& g)
     g.setGradientFill (woodGrad);
     g.fillAll();
 
-    // Subtle horizontal flame maple / walnut grain bands
     g.setColour (juce::Colour (0xff633819).withAlpha (0.22f));
     for (int gy = 14; gy < getHeight(); gy += 18)
         g.fillRect (0, gy, getWidth(), 5);
@@ -520,7 +524,7 @@ void BarloLiverpoolAudioProcessorEditor::paint (juce::Graphics& g)
 
     g.setColour (juce::Colour (0xfff6e5c8));
     g.setFont (juce::Font (juce::FontOptions (16.5f, juce::Font::bold)));
-    g.drawText ("DR. BARLO  LIVERPOOL CUSTOM", 30, 16, 320, 40, juce::Justification::centredLeft);
+    g.drawText ("DR. BARLO  LIVERPOOL CUSTOM  v1.1", 30, 16, 330, 40, juce::Justification::centredLeft);
 
     g.setColour (juce::Colour (0xffc9b292));
     g.setFont (juce::Font (juce::FontOptions (10.5f, juce::Font::bold)));
@@ -539,20 +543,21 @@ void BarloLiverpoolAudioProcessorEditor::paint (juce::Graphics& g)
     g.setColour (juce::Colour (0xff181716));
     g.fillRoundedRectangle (plate.getX() + 10.0f, plate.getY() + 10.0f, plate.getWidth() - 20.0f, 24.0f, 4.0f);
 
+    const bool tapSelectable = (powerMode >= 2);
     const juce::String pwrStr = (powerMode == 0) ? "18W 2xEL84 (STANCOR)"
                               : ((powerMode == 1) ? "30W 4xEL84 (PACIFIC 5.2K)"
                               : ((powerMode == 2) ? "30W 2x5881 (PACIFIC OT)"
                                                   : "36W 2xEL34 (PACIFIC OT)"));
     const juce::String tubeRectName = (powerMode == 0) ? "EZ81" : "GZ34";
     const juce::String rectStr = isSSRect ? "SS RECT" : (tubeRectName + " RECT");
+    const juce::String tapStr  = tapSelectable ? (isHiBPlusTap ? " [450V TAP]" : " [400V TAP]") : "";
     const juce::String voltStr = juce::String (static_cast<int> (std::round (displayVolt))) + "V B+";
     const juce::String badge   = "V1: " + juce::String (isV1_5751 ? "5751" : "12AX7")
-                               + "  |  " + pwrStr
-                               + "  |  " + rectStr + " (" + voltStr + ")"
-                               + "  |  GLOBAL NFB";
+                               + "  |  " + pwrStr + tapStr
+                               + "  |  " + rectStr + " (" + voltStr + ")";
 
     g.setColour (juce::Colour (0xfff4dfb4));
-    g.setFont (juce::Font (juce::FontOptions (10.5f, juce::Font::bold)));
+    g.setFont (juce::Font (juce::FontOptions (10.4f, juce::Font::bold)));
     g.drawText (badge, plate.getX() + 14.0f, plate.getY() + 10.0f,
                 plate.getWidth() - 28.0f, 24.0f, juce::Justification::centred);
 
@@ -634,16 +639,22 @@ void BarloLiverpoolAudioProcessorEditor::paint (juce::Graphics& g)
     g.drawText ("OUT LVL",  outKnob.getX() - 4,  outKnob.getBottom() + 2,  outKnob.getWidth() + 8,  15, juce::Justification::centred);
 
     // Bottom Strip Section Headers
-    g.setFont (juce::Font (juce::FontOptions (10.0f, juce::Font::bold)));
+    g.setFont (juce::Font (juce::FontOptions (9.8f, juce::Font::bold)));
     g.setColour (juce::Colour (0xff1c1916));
-    g.drawText ("BRIGHT CAP", 114, 224, 126, 14, juce::Justification::centred);
+    g.drawText ("BRIGHT CAP", 112, 224, 104, 14, juce::Justification::centred);
     g.drawText ("POWER STAGE (CATHODE BIAS / PACIFIC OT)", 492, 224, 218, 14, juce::Justification::centred);
 
-    // 3 Hardware Chrome Mini-Toggles
+    // 4 Hardware Chrome Mini-Toggles: HI/LO, 12AX7/5751, EZ81/GZ34 vs SS, and 400V/450V B+ Tap (active on 5881 & EL34)
     const juce::Colour darkInk (0xff161412);
-    drawMiniToggle (g, inputToggleBounds, "HI IN",      "LO -6dB",  ! isHiInput, darkInk);
-    drawMiniToggle (g, v1ToggleBounds,    "12AX7",      "5751",     isV1_5751,   isV1_5751 ? juce::Colour (0xff104875) : darkInk);
-    drawMiniToggle (g, rectToggleBounds,  tubeRectName, "SS RECT",  isSSRect,    isSSRect  ? juce::Colour (0xff104875) : juce::Colour (0xff8a1818));
+    drawMiniToggle (g, inputToggleBounds,    "HI IN",      "LO -6dB", ! isHiInput, darkInk, true);
+    drawMiniToggle (g, v1ToggleBounds,       "12AX7",      "5751",    isV1_5751,   isV1_5751 ? juce::Colour (0xff104875) : darkInk, true);
+    drawMiniToggle (g, rectToggleBounds,     tubeRectName, "SS RECT", isSSRect,    isSSRect  ? juce::Colour (0xff104875) : juce::Colour (0xff8a1818), true);
+    drawMiniToggle (g, bPlusTapToggleBounds,
+                    tapSelectable ? "400V" : "EL84",
+                    tapSelectable ? "450V" : "SAFE",
+                    tapSelectable && isHiBPlusTap,
+                    (tapSelectable && isHiBPlusTap) ? juce::Colour (0xff104875) : juce::Colour (0xff8a1818),
+                    tapSelectable);
 
     // 4. Recessed Charcoal Split-Routed EQ Bay (y = 338..680)
     const auto eqPanel = juce::Rectangle<float> (18.0f, 338.0f, w - 36.0f, 342.0f);
@@ -751,16 +762,17 @@ void BarloLiverpoolAudioProcessorEditor::resized()
     outKnob.setBounds  (622, knobY, knobSize, knobSize);
 
     // Left Bottom: 3-Way Bright Switch Buttons
-    brOffBtn.setBounds (118, 242, 118, 20);
-    br100Btn.setBounds (118, 266, 118, 20);
-    br500Btn.setBounds (118, 290, 118, 20);
+    brOffBtn.setBounds (114, 242, 100, 20);
+    br100Btn.setBounds (114, 266, 100, 20);
+    br500Btn.setBounds (114, 290, 100, 20);
 
-    // Center Bottom: 3 Chrome Mini-Toggles (HI/LO, 12AX7/5751, EZ81/GZ34 vs SS)
+    // Center Bottom: 4 Chrome Mini-Toggles (HI/LO, 12AX7/5751, EZ81/GZ34 vs SS, 400V/450V B+ Tap)
     const int togY = 232;
     const int togH = 78;
-    inputToggleBounds = juce::Rectangle<int> (248, togY, 76, togH);
-    v1ToggleBounds    = juce::Rectangle<int> (326, togY, 76, togH);
-    rectToggleBounds  = juce::Rectangle<int> (404, togY, 78, togH);
+    inputToggleBounds    = juce::Rectangle<int> (224, togY, 64, togH);
+    v1ToggleBounds       = juce::Rectangle<int> (290, togY, 64, togH);
+    rectToggleBounds     = juce::Rectangle<int> (356, togY, 64, togH);
+    bPlusTapToggleBounds = juce::Rectangle<int> (422, togY, 64, togH);
 
     // Right Bottom: 4-Way Cathode-Biased Power Stage Grid (2x2)
     pwr18Btn.setBounds  (496, 244, 102, 28);

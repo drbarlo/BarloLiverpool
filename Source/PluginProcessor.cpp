@@ -29,6 +29,7 @@ BarloLiverpoolAudioProcessor::BarloLiverpoolAudioProcessor()
     v1_5751Param   = apvts.getRawParameterValue ("v1_5751");
     powerModeParam = apvts.getRawParameterValue ("powerMode");
     rectSSParam    = apvts.getRawParameterValue ("rectSS");
+    hiBPlusParam   = apvts.getRawParameterValue ("hiBPlusTap");
     activeParam    = apvts.getRawParameterValue ("active");
 
     osModeParam     = apvts.getRawParameterValue ("osMode");
@@ -86,6 +87,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout BarloLiverpoolAudioProcessor
 
     params.push_back (std::make_unique<juce::AudioParameterBool> (
         juce::ParameterID ("rectSS", 1), "Rectifier Tube / SS", false)); // Default: GZ34 (or EZ81 on 18W)
+
+    params.push_back (std::make_unique<juce::AudioParameterBool> (
+        juce::ParameterID ("hiBPlusTap", 1), "B+ Tap 400V / 450V (5881/EL34)", false)); // Default: Option A (400V Express)
 
     params.push_back (std::make_unique<juce::AudioParameterBool> (
         juce::ParameterID ("active", 1), "Amp Active", true));
@@ -295,12 +299,13 @@ void BarloLiverpoolAudioProcessor::processBlock (juce::AudioBuffer<float>& buffe
     smoothShelfLowDb.setTargetValue   (shelfLowParam->load());
     smoothShelfHighDb.setTargetValue  (shelfHighParam->load());
 
-    const bool isHiInput  = (inputHiParam->load() > 0.5f);
-    const int  brightMode = juce::jlimit (0, 2, static_cast<int> (std::round (brightParam->load())));
-    const bool isV1_5751  = (v1_5751Param->load() > 0.5f);
-    const int  powerMode  = juce::jlimit (0, 3, static_cast<int> (std::round (powerModeParam->load())));
-    const bool isSSRect   = (rectSSParam->load() > 0.5f);
-    const bool isActive   = (activeParam->load() > 0.5f);
+    const bool isHiInput    = (inputHiParam->load() > 0.5f);
+    const int  brightMode   = juce::jlimit (0, 2, static_cast<int> (std::round (brightParam->load())));
+    const bool isV1_5751    = (v1_5751Param->load() > 0.5f);
+    const int  powerMode    = juce::jlimit (0, 3, static_cast<int> (std::round (powerModeParam->load())));
+    const bool isSSRect     = (rectSSParam->load() > 0.5f);
+    const bool isHiBPlusTap = (hiBPlusParam->load() > 0.5f);
+    const bool isActive     = (activeParam->load() > 0.5f);
 
     smoothBypassMix.setTargetValue (isActive ? 1.0f : 0.0f);
 
@@ -379,7 +384,7 @@ void BarloLiverpoolAudioProcessor::processBlock (juce::AudioBuffer<float>& buffe
                 sig = eng.shelf666.processSample (sig, shelfLoDb, shelfHiDb);
 
             sig = eng.amp.processSample (sig, vol01, bass01, mid01, treb01, pres01,
-                                         isHiInput, brightMode, isV1_5751, powerMode, isSSRect);
+                                         isHiInput, brightMode, isV1_5751, powerMode, isSSRect, isHiBPlusTap);
             peakSag  = std::max (peakSag,  eng.amp.getLastDynSagFraction());
             minVolts = std::min (minVolts, eng.amp.getLiveBPlusVolts());
 
@@ -414,8 +419,7 @@ void BarloLiverpoolAudioProcessor::processBlock (juce::AudioBuffer<float>& buffe
         smoothBypassMix.skip (numSamples);
     }
 
-    const float idleV = LivPowerAmpWithNFB::getNominalSSVolts (powerMode)
-                      * LivPowerAmpWithNFB::getStaticRailFactor (powerMode, isSSRect);
+    const float idleV = LivPowerAmpWithNFB::getIdleVolts (powerMode, isSSRect, isHiBPlusTap);
     const float normSag = isActive ? juce::jlimit (0.0f, 1.0f, peakSag * 4.5f) : 0.0f;
     sagMeterAtomic.store (normSag, std::memory_order_relaxed);
     bPlusVoltsAtomic.store (isActive && minVolts < 900.0f ? minVolts : idleV, std::memory_order_relaxed);

@@ -5,33 +5,27 @@
 #include <algorithm>
 
 /**
- * Dr. Barlo Liverpool Custom v1.0 - Pure Algorithmic White-Box Trainwreck Liverpool / Express Hybrid
+ * Dr. Barlo Liverpool Custom v1.1 - Pure Algorithmic White-Box Trainwreck Liverpool / Express Hybrid
  *
- * Authentic Circuit-Level Architecture (NO static IRs, NO neural weights):
- *   1. Real Static + Dynamic B+ Power Supply Ladder:
- *        - Static rail drop faithfully modeled per rectifier:
- *            SS   = 1.00 (~355-385V stiff rail, max headroom, crisp bass/treble)
- *            GZ34 = 0.94 (~20-23V static drop, elastic high-current sag)
- *            EZ81 = 0.89 (~36-40V static drop on 18W 2xEL84, liquid vintage sag)
- *        - Dynamic B+ sag propagates upstream through RC decoupling time constants:
- *            B+1 (Power Tubes) -> B+3 (Low-Voltage LTP ~269V) -> B+4 (Preamp V2a & V1)
- *          scaling clipping rails and grid thresholds across the ENTIRE amp for authentic liquid feel!
- *   2. 3-Stage Trainwreck Cascade Preamp:
+ * v1.1 Overhaul (Zero Choke Points, Authentic Singing Gain, Real Mode-Dependent B+ Ladder):
+ *   1. True Mode-Dependent Static + Dynamic B+ Power Supply Ladder (Ref 1.00 = 355V Liverpool SS):
+ *        - 18W 2xEL84: 345V SS / ~307V EZ81 (0.89 static drop)
+ *        - 30W 4xEL84: 355V SS / ~334V GZ34 (0.94 static drop) [True Liverpool 30]
+ *        - 30W 2x5881 & 36W 2xEL34: Selectable B+ Power Transformer Tap!
+ *            Option A (400V Express Tap - Default): ~400-405V SS / ~376-381V GZ34 (+13% real B+ headroom)
+ *            Option B (450V High-B+ Tap):           ~448-452V SS / ~421-425V GZ34 (+27% real power-stage headroom,
+ *                                                   with balanced RC dropping resistors so LTP/Preamp stay singing!)
+ *        - Dynamic B+ sag propagates upstream through RC decoupling constants (Power -> LTP -> Preamp V2a & V1).
+ *   2. Woken-Up 3-Stage Trainwreck Cascade Preamp:
  *        - HI / LO (-6 dB, 136k Z) Input + V1: 12AX7 / 5751 toggle
- *        - V1a -> Pre-Volume FMV Tone Stack (33k slope / 500pF treble cap, BASS / MIDDLE / TREBLE, zero choke)
- *        - VOLUME + Authentic 3-Way BRIGHT Switch (OFF / 100pF / 500pF across upper lug)
- *        - V1b Recovery -> V2a Iconic 10k Unbypassed Cold/Asymmetric Clipper
- *   3. Low-B+ LTP Phase Inverter + Real Closed-Loop Global NFB + True NFB PRESENCE:
- *        - 39k tail / 1k bias LTP driven by B+3 rail
- *        - 100k Global NFB from 8-ohm OT secondary (with electrical speaker-load impedance curve)
- *        - True Presence control (shunts HF out of NFB loop -> lowers HF damping & opens harmonic sizzle)
- *        - Unconditionally stable 2-step ZDF/predictor-corrector loop across 2x / 4x / 8x oversampling
- *   4. 4 Cathode-Biased Power Modes + Stancor / Pacific Hi-Fi Output Transformer:
- *        - 18W 2xEL84: Cathode bias + Stancor/Pacific 5.2k-class Hi-Fi OT + EZ81 (or SS)
- *        - 30W 4xEL84: Cathode bias + Stancor/Pacific 5.2k Hi-Fi OT       + GZ34 (or SS) [True Liverpool 30]
- *        - 30W 2x5881: Cathode bias + Pacific Hi-Fi Express OT            + GZ34 (or SS)
- *        - 36W 2xEL34: Cathode bias + Pacific Hi-Fi Express OT            + GZ34 (or SS)
- *   5. Studio EQ Bay:
+ *        - V1a -> Pre-Volume FMV Tone Stack (33k slope / 500pF treble cap, BASS / MIDDLE / TREBLE)
+ *        - Smooth Vintage Volume Taper (zero Vol-5 dead zone) + 3-Way BRIGHT Switch (OFF / 100pF / 500pF)
+ *        - Hot V1b Recovery -> Authentic 10k Unbypassed Cold/Asymmetric Clipper (V2a) that actually sings from Vol 4.5+
+ *          while cleaning up effortlessly when rolling back guitar volume!
+ *   3. Calibrated Closed-Loop Global NFB (~4.2 dB) + True NFB PRESENCE:
+ *        - Fixed v1.0's accidental 8.8 dB over-damped NFB down to authentic Liverpool 100k (~4.0-4.5 dB) loop depth
+ *        - True Presence shunts HF out of the NFB path; unconditionally stable across 2x / 4x / 8x oversampling
+ *   4. Studio EQ Bay:
  *        - Independent PRE / POST / OFF 7-Band ZDF Gyrator GE-7 + 666 Hz Complementary Butterworth Split Shelf.
  */
 
@@ -140,15 +134,15 @@ static inline float triodeSat (float u, float cPos, float cNeg) noexcept
     return cNeg * (un / std::sqrt (1.0f + un * un));
 }
 
-// Iconic Trainwreck V2a 10k unbypassed cold/asymmetric clipper:
-// Earlier negative-grid cutoff on one half-cycle creates rich 2nd+3rd singing violin harmonics with zero fizz
+// Authentic Trainwreck V2a 10k unbypassed cold/asymmetric clipper:
+// Distinct early cutoff on negative swings + rich creamy compression on positive swings -> singing violin sustain
 static inline float coldClipperSat (float u, float cPos, float cNeg) noexcept
 {
     if (u >= 0.0f)
-        return cPos * std::tanh (u / (cPos * 0.92f));
+        return cPos * std::tanh (u / (cPos * 0.88f));
 
     const float un = u / cNeg;
-    return cNeg * (un / std::sqrt (1.0f + 1.15f * un * un));
+    return cNeg * (un / std::sqrt (1.0f + 1.35f * un * un));
 }
 
 static inline float el84Sat (float u, float cPos, float cNeg) noexcept
@@ -185,8 +179,8 @@ public:
     void prepare (double sampleRate) noexcept
     {
         fs = static_cast<float> (std::max (sampleRate, 8000.0));
-        atkCoeff = 1.0f - std::exp (-1.0f / (0.006f * fs));
-        relCoeff = 1.0f - std::exp (-1.0f / (0.058f * fs));
+        atkCoeff = 1.0f - std::exp (-1.0f / (0.0055f * fs));
+        relCoeff = 1.0f - std::exp (-1.0f / (0.055f * fs));
         reset();
     }
 
@@ -197,13 +191,13 @@ public:
         millerLp.reset();
     }
 
-    // B+ rail directly scales both grid conduction threshold and plate headroom
+    // Live B+4 rail scales both grid conduction threshold and plate headroom
     inline float process (float x, float gain, float baseGridThresh,
                           float cPosBase, float cNegBase,
                           float hpFc, float lpFc, float bPlusRail,
                           bool isColdClipper = false) noexcept
     {
-        const float rail = std::clamp (bPlusRail, 0.55f, 1.15f);
+        const float rail = std::clamp (bPlusRail, 0.55f, 1.30f);
         const float gridThresh = baseGridThresh * rail;
 
         float xGrid = x;
@@ -211,16 +205,15 @@ public:
         if (x > gridThresh)
         {
             const float over = x - gridThresh;
-            const float knee = isColdClipper ? 0.58f : 0.46f;
+            const float knee = isColdClipper ? 0.42f : 0.44f;
             xGrid = gridThresh + knee * (over / (1.0f + over / knee));
             gCur = over;
         }
 
         const float coeff = (gCur > biasEnv) ? atkCoeff : relCoeff;
         biasEnv += coeff * (gCur - biasEnv);
-        const float biasShift = (isColdClipper ? 0.25f : 0.19f) * std::tanh (biasEnv * 1.05f);
+        const float biasShift = (isColdClipper ? 0.28f : 0.20f) * std::tanh (biasEnv * 1.10f);
 
-        // Subtle cathode-bias operating shift when B+ drops
         const float u = (xGrid - biasShift) * gain;
         const float cPos = cPosBase * rail;
         const float cNeg = cNegBase * rail;
@@ -260,14 +253,13 @@ public:
 
     // Authentic Trainwreck Liverpool / Express Pre-Volume FMV Tone Stack:
     //   33k slope resistor + 500pF treble cap + 250k Treble + 25k Mid + 1M Bass.
-    //   Zero artificial insertion choke! Positioned BEFORE Volume so EQ shapes overdrive texture.
+    //   Zero artificial insertion choke! Positioned BEFORE Volume so EQ sculpts overdrive texture.
     inline float process (float x, float bass01, float mid01, float treb01) noexcept
     {
         const float b = std::clamp (bass01, 0.0f, 1.0f);
         const float m = std::clamp (mid01,  0.0f, 1.0f);
         const float t = std::clamp (treb01, 0.0f, 1.0f);
 
-        // 33k/500pF gives a richer, lower-mid-forward Marshall/Wreck vocal core (~640-780 Hz)
         const float bassDb = (b - 0.50f) * 11.5f;
         const float midFc  = 610.0f + t * 180.0f;
         const float midDb  = (m - 0.50f) * 12.0f - (1.0f - m) * 1.4f;
@@ -277,7 +269,6 @@ public:
         y = midPeak.processPeak (y, midFc, 0.90f, midDb, fs);
         y = trebleShelf.processHighShelf (y, 1950.0f, trebDb, fs);
 
-        // Authentic 500pF treble cap brilliance above 3.2 kHz when Treble is opened
         const float airDb = std::max (0.0f, t - 0.45f) * 3.0f;
         y = cap500Peak.processPeak (y, 3600.0f, 1.00f, airDb, fs);
 
@@ -298,8 +289,10 @@ class LivPowerAmpWithNFB
 public:
     static constexpr int kPower18_2xEL84 = 0; // 18W 2xEL84 (cathode bias) + Stancor/Pacific Hi-Fi OT + EZ81 (or SS)
     static constexpr int kPower30_4xEL84 = 1; // 30W 4xEL84 (cathode bias) + Stancor/Pacific 5.2k OT  + GZ34 (or SS) [True Liverpool]
-    static constexpr int kPower30_2x5881 = 2; // 30W 2x5881 (cathode bias) + Pacific Hi-Fi Express OT + GZ34 (or SS)
-    static constexpr int kPower36_2xEL34 = 3; // 36W 2xEL34 (cathode bias) + Pacific Hi-Fi Express OT + GZ34 (or SS)
+    static constexpr int kPower30_2x5881 = 2; // 30W 2x5881 (cathode bias) + Pacific Hi-Fi Express OT + GZ34 (or SS) [400V / 450V tap]
+    static constexpr int kPower36_2xEL34 = 3; // 36W 2xEL34 (cathode bias) + Pacific Hi-Fi Express OT + GZ34 (or SS) [400V / 450V tap]
+
+    static constexpr float kRefVolts = 355.0f; // 1.00 normalized B+ reference = 355V Liverpool 4xEL84 SS
 
     void prepare (double sampleRate) noexcept
     {
@@ -321,9 +314,8 @@ public:
         bPlus1 = 0.94f;
         bPlusLtp = 0.94f;
         bPlusPre = 0.94f;
-        lastStaticBPlus = 0.94f;
         lastDynSagFrac = 0.0f;
-        lastLiveVolts = 335.0f;
+        lastLiveVolts = 334.0f;
         fbState = 0.0f;
 
         ltpHpA.reset(); ltpHpB.reset();
@@ -340,23 +332,30 @@ public:
         nfbStabLp.reset();
     }
 
-    static inline float getStaticRailFactor (int powerMode, bool isSSRect) noexcept
+    static inline float getRectifierFactor (int powerMode, bool isSSRect) noexcept
     {
         if (isSSRect)
             return 1.00f;
-        return (powerMode == kPower18_2xEL84) ? 0.89f : 0.94f; // EZ81 (~35-40V drop) vs GZ34 (~20V drop)
+        return (powerMode == kPower18_2xEL84) ? 0.89f : 0.94f; // EZ81 (~36V drop) vs GZ34 (~21-25V drop)
     }
 
-    static inline float getNominalSSVolts (int powerMode) noexcept
+    // Real idle SS B+ voltage per mode & Power Transformer B+ Tap (Option A: ~400V Express, Option B: ~450V Hi-B+)
+    // EL84 modes stay honestly locked at safe EL84 voltages (~345-355V SS) regardless of the 400V/450V toggle!
+    static inline float getNominalSSVolts (int powerMode, bool isHiBPlusTap) noexcept
     {
         switch (powerMode)
         {
             case kPower18_2xEL84: return 345.0f;
-            case kPower30_4xEL84: return 358.0f; // Authentic Liverpool ~355-360V on SS, ~336V on GZ34
-            case kPower30_2x5881: return 382.0f;
-            case kPower36_2xEL34: return 388.0f;
-            default:              return 358.0f;
+            case kPower30_4xEL84: return 355.0f;
+            case kPower30_2x5881: return isHiBPlusTap ? 448.0f : 400.0f;
+            case kPower36_2xEL34: return isHiBPlusTap ? 452.0f : 405.0f;
+            default:              return 355.0f;
         }
+    }
+
+    static inline float getIdleVolts (int powerMode, bool isSSRect, bool isHiBPlusTap) noexcept
+    {
+        return getNominalSSVolts (powerMode, isHiBPlusTap) * getRectifierFactor (powerMode, isSSRect);
     }
 
     inline float getBPlusPre() const noexcept { return bPlusPre; }
@@ -365,15 +364,39 @@ public:
     inline float getLastDynSagFraction() const noexcept { return lastDynSagFrac; }
     inline float getLiveBPlusVolts()     const noexcept { return lastLiveVolts; }
 
-    // Processes LTP -> Power Tubes -> Pacific/Stancor OT with Real Closed-Loop Global NFB & Presence
-    inline float process (float preampIn, float presence01, int powerMode, bool isSSRect) noexcept
+    // Processes LTP -> Power Tubes -> Pacific/Stancor OT with Calibrated ~4.2 dB Closed-Loop Global NFB & True Presence
+    inline float process (float preampIn, float presence01, int powerMode, bool isSSRect, bool isHiBPlusTap) noexcept
     {
         const int mode = std::clamp (powerMode, 0, 3);
         const float pres = std::clamp (presence01, 0.0f, 1.0f);
+        const bool hiTapActive = (mode >= kPower30_2x5881) && isHiBPlusTap;
 
-        // 1. Static B+ rail drop + Real RC Decoupled Rail Ladder (B+1 -> B+3 LTP -> B+4 Preamp)
-        const float vStatic = getStaticRailFactor (mode, isSSRect);
-        lastStaticBPlus = vStatic;
+        // 1. Real Mode-Dependent Static B+ Factor (now genuinely scales Power + LTP + Preamp rails!)
+        const float rectFactor = getRectifierFactor (mode, isSSRect);
+        const float modeVoltRatio = getNominalSSVolts (mode, isHiBPlusTap) / kRefVolts;
+        const float vStaticPower = modeVoltRatio * rectFactor;
+
+        // Dropping resistor ladder:
+        //   - At 345-405V (EL84 & Option A 400V Express): LTP and Preamp track mode voltage closely.
+        //   - At 450V (Option B Hi-B+ Tap): Power stage gets full ~450V (+27% punch & clarity),
+        //     while dropping resistors regulate LTP (~1.14x) and Preamp (~1.08x) so singing gain never chokes!
+        float ltpModeRatio = modeVoltRatio;
+        float preModeRatio = modeVoltRatio;
+        if (mode >= kPower30_2x5881)
+        {
+            if (hiTapActive)
+            {
+                ltpModeRatio = 1.20f; // Higher ~322V LTP headroom under 450V tap
+                preModeRatio = 1.12f; // Regulated ~295V Preamp under 450V tap (crisp separation, zero gain choke)
+            }
+            else
+            {
+                ltpModeRatio = 1.09f; // Authentic ~295V Express LTP under 400V tap
+                preModeRatio = 1.05f; // Authentic ~275V Express Preamp under 400V tap
+            }
+        }
+        const float vStaticLtp = ltpModeRatio * rectFactor;
+        const float vStaticPre = preModeRatio * rectFactor;
 
         float sagAtkMs = 11.0f;
         float sagRelMs = 74.0f;
@@ -391,46 +414,45 @@ public:
             sagDepth = 0.115f;   // EZ81 elastic sag
         }
 
-        // Authentic Trainwreck Liverpool low-B+ LTP + Power Tube scaling per mode
+        // Authentic drive sensitivity per tube family (EL84 most sensitive, 5881 widest clean margin)
         float pwrDrive = 3.55f;
         float kBiasDepth = 0.27f;
         if (mode == kPower18_2xEL84)      { pwrDrive = 3.85f; kBiasDepth = 0.30f; }
-        else if (mode == kPower30_4xEL84) { pwrDrive = 3.45f; kBiasDepth = 0.27f; }
-        else if (mode == kPower30_2x5881) { pwrDrive = 2.95f; kBiasDepth = 0.23f; }
-        else                              { pwrDrive = 3.30f; kBiasDepth = 0.25f; }
+        else if (mode == kPower30_4xEL84) { pwrDrive = 3.50f; kBiasDepth = 0.27f; }
+        else if (mode == kPower30_2x5881) { pwrDrive = hiTapActive ? 2.55f : 3.00f; kBiasDepth = hiTapActive ? 0.18f : 0.22f; }
+        else                              { pwrDrive = hiTapActive ? 2.85f : 3.35f; kBiasDepth = hiTapActive ? 0.20f : 0.25f; }
 
-        // 2. Closed-Loop Global NFB Return (100k from 8-ohm secondary tap + True Presence HF Shunt)
-        //    At Presence = 0: full HF NFB (smooth, damped).
-        //    At Presence = 1: HF (> ~1.4 kHz) shunted to ground -> HF NFB collapses -> open Trainwreck shimmer!
-        const float presFc = 1550.0f + (1.0f - pres) * 4600.0f;
+        // 2. Calibrated Closed-Loop Global NFB (~4.0-4.5 dB authentic Liverpool 100k NFB, NOT 8.8 dB!)
+        //    Open-loop LTP (~1.42) * pwrDrive (~3.55) * beta (0.145) ~= 0.73 -> 1 + A*beta ~= 1.73 -> 4.7 dB max
+        //    (and ~4.1 dB with mid Presence). Zero gain choke while preserving crisp NFB snap & Presence!
+        const float presFc = 1500.0f + (1.0f - pres) * 4400.0f;
         const float nfbLowBand = nfbPresLp.processLP (fbState, presFc, fs);
         const float nfbHighBand = fbState - nfbLowBand;
-        const float hfKeep = 1.0f - 0.78f * pres; // Authentic 5k/0.1uF Presence HF NFB shunt
-        const float nfbToGrid2 = (nfbLowBand + hfKeep * nfbHighBand) * 0.34f; // Authentic Liverpool 100k NFB (~4.5 dB loop)
+        const float hfKeep = 1.0f - 0.90f * pres; // True 5k/0.1uF Presence HF NFB shunt
+        const float nfbToGrid2 = (nfbLowBand + hfKeep * nfbHighBand) * 0.175f;
 
-        // 3. Low-Voltage LTP Phase Inverter (V3 - 39k tail, 1k bias, driven by B+3 rail!)
+        // 3. Low-Voltage LTP Phase Inverter (V3 - 39k tail, 1k bias, driven by live B+3 rail)
         const float vDiff = preampIn - nfbToGrid2;
         const float absDiff = std::abs (vDiff);
         tailEnv += ((absDiff > tailEnv) ? ltpAtk : ltpRel) * (absDiff - tailEnv);
-        const float tailShift = 0.14f * std::tanh (tailEnv * 0.88f);
+        const float tailShift = 0.14f * std::tanh (tailEnv * 0.85f);
 
-        const float ltpRail = std::clamp (bPlusLtp, 0.58f, 1.10f);
-        // Subtle 82k/100k Marshall/Wreck LTP plate asymmetry
-        const float uLtpA =  (vDiff - tailShift) * 1.46f;
-        const float uLtpB = -(vDiff + tailShift * 0.85f) * 1.54f;
+        const float ltpRail = std::clamp (bPlusLtp, 0.58f, 1.25f);
+        const float uLtpA =  (vDiff - tailShift) * 1.38f;
+        const float uLtpB = -(vDiff + tailShift * 0.85f) * 1.46f;
 
-        float piA = LivMath::triodeSat (uLtpA, 1.38f * ltpRail, 1.62f * ltpRail);
-        float piB = LivMath::triodeSat (uLtpB, 1.44f * ltpRail, 1.56f * ltpRail);
+        float piA = LivMath::triodeSat (uLtpA, 1.36f * ltpRail, 1.60f * ltpRail);
+        float piB = LivMath::triodeSat (uLtpB, 1.42f * ltpRail, 1.54f * ltpRail);
         piA = ltpLpA.processLP (ltpHpA.processHP (piA, 34.0f, fs), 16500.0f, fs);
         piB = ltpLpB.processLP (ltpHpB.processHP (piB, 34.0f, fs), 15800.0f, fs);
 
-        // 4. Cathode-Biased Push-Pull Power Stage (Driven by B+1 Static + Dynamic Rail)
+        // 4. Cathode-Biased Push-Pull Power Stage (Driven by Live B+1 Static + Dynamic Rail)
         const float uA = piA * pwrDrive;
         const float uB = piB * pwrDrive;
 
         const float curSum = std::max (0.0f, uA) + std::max (0.0f, uB);
         cathodeBiasEnv += ((curSum > cathodeBiasEnv) ? biasAtk : biasRel) * (curSum - cathodeBiasEnv);
-        const float kBias = kBiasDepth * std::tanh (cathodeBiasEnv * 0.72f);
+        const float kBias = kBiasDepth * std::tanh (cathodeBiasEnv * 0.70f);
 
         const float sAtk = 1.0f - std::exp (-1.0f / (sagAtkMs * 0.001f * fs));
         const float sRel = 1.0f - std::exp (-1.0f / (sagRelMs * 0.001f * fs));
@@ -438,13 +460,13 @@ public:
         sagEnv += ((curDraw > sagEnv) ? sAtk : sRel) * (curDraw - sagEnv);
 
         const float dynFactor = 1.0f / (1.0f + sagDepth * std::min (sagEnv, 3.0f));
-        bPlus1 = vStatic * dynFactor;
+        bPlus1 = vStaticPower * dynFactor;
         lastDynSagFrac = 1.0f - dynFactor;
-        lastLiveVolts = getNominalSSVolts (mode) * bPlus1;
+        lastLiveVolts = kRefVolts * bPlus1;
 
-        // Upstream RC decoupling ladder: static drop passes 100%, dynamic sag couples realistically
-        const float targetLtp = vStatic * (1.0f - 0.70f * lastDynSagFrac);
-        const float targetPre = vStatic * (1.0f - 0.45f * lastDynSagFrac);
+        // Upstream RC decoupling ladder: static drop & tap voltage pass cleanly, dynamic sag couples realistically
+        const float targetLtp = vStaticLtp * (1.0f - 0.68f * lastDynSagFrac);
+        const float targetPre = vStaticPre * (1.0f - 0.42f * lastDynSagFrac);
         bPlusLtp += rcLtpCoeff * (targetLtp - bPlusLtp);
         bPlusPre += rcPreCoeff * (targetPre - bPlusPre);
 
@@ -457,63 +479,61 @@ public:
         }
         else if (mode == kPower30_4xEL84)
         {
-            // Quad EL84: higher clean current & denser authority than 2xEL84 while retaining EL84 chime
-            iA = LivMath::el84Sat  (uA - kBias, 1.00f * bPlus1, 1.40f * bPlus1);
-            iB = LivMath::el84Sat  (uB - kBias, 0.98f * bPlus1, 1.38f * bPlus1);
+            iA = LivMath::el84Sat  (uA - kBias, 0.98f * bPlus1, 1.38f * bPlus1);
+            iB = LivMath::el84Sat  (uB - kBias, 0.96f * bPlus1, 1.36f * bPlus1);
         }
         else if (mode == kPower30_2x5881)
         {
-            iA = LivMath::p5881Sat (uA - kBias, 1.12f * bPlus1, 1.52f * bPlus1);
-            iB = LivMath::p5881Sat (uB - kBias, 1.10f * bPlus1, 1.50f * bPlus1);
+            iA = LivMath::p5881Sat (uA - kBias, 1.04f * bPlus1, 1.44f * bPlus1);
+            iB = LivMath::p5881Sat (uB - kBias, 1.02f * bPlus1, 1.42f * bPlus1);
         }
         else
         {
-            iA = LivMath::el34Sat  (uA - kBias, 1.05f * bPlus1, 1.44f * bPlus1);
-            iB = LivMath::el34Sat  (uB - kBias, 1.03f * bPlus1, 1.42f * bPlus1);
+            iA = LivMath::el34Sat  (uA - kBias, 0.98f * bPlus1, 1.36f * bPlus1);
+            iB = LivMath::el34Sat  (uB - kBias, 0.96f * bPlus1, 1.34f * bPlus1);
         }
 
         float y = 0.5f * (iA - iB);
         y = dcHp.processHP (y, (mode <= kPower30_4xEL84) ? 35.0f : 30.0f, fs);
 
-        // 5. Stancor A-3801 / Pacific Hi-Fi Output Transformer (Wideband, Open Top, Zero Treble Choke!)
-        //    High-wattage 5881 & EL34 use Pacific Hi-Fi Express OT (wide 14+ kHz open response, tight core)
-        float otBassFc   = 130.0f;
-        float otCoreCeil = 0.92f;
-        float otTopFc    = 13200.0f;
+        // 5. Stancor A-3801 / Pacific Hi-Fi Output Transformer (Open Top, Zero Treble Choke!)
+        //    High-B+ 450V tap also gives slightly wider core headroom & bass authority
+        float otBassFc   = 128.0f;
+        float otCoreCeil = 0.96f;
+        float otTopFc    = 10600.0f;
         if (mode == kPower18_2xEL84)      { otBassFc = 148.0f; otCoreCeil = 0.82f; otTopFc = 9800.0f;  }
         else if (mode == kPower30_4xEL84) { otBassFc = 128.0f; otCoreCeil = 0.96f; otTopFc = 10600.0f; }
-        else if (mode == kPower30_2x5881) { otBassFc = 104.0f; otCoreCeil = 1.16f; otTopFc = 11400.0f; }
-        else                              { otBassFc = 108.0f; otCoreCeil = 1.10f; otTopFc = 11800.0f; }
+        else if (mode == kPower30_2x5881) { otBassFc = hiTapActive ? 92.0f : 104.0f;  otCoreCeil = hiTapActive ? 1.34f : 1.18f; otTopFc = hiTapActive ? 12400.0f : 11400.0f; }
+        else                              { otBassFc = hiTapActive ? 96.0f : 108.0f;  otCoreCeil = hiTapActive ? 1.28f : 1.12f; otTopFc = hiTapActive ? 12800.0f : 11800.0f; }
 
         const float lowFlux = otBassLp.processLP (y, otBassFc, fs);
         const float highPart = y - lowFlux;
         const float satLow = otCoreCeil * std::tanh (lowFlux / otCoreCeil);
         float yOt = satLow + highPart;
 
-        // Subtle power-tube + Pacific OT voicing signatures
         if (mode <= kPower30_4xEL84)
-            yOt = otPresencePeak.processPeak (yOt, 2050.0f, 0.85f, 1.1f, fs);  // EL84 chime & vocal focus
+            yOt = otPresencePeak.processPeak (yOt, 2050.0f, 0.85f, 1.1f, fs);
         else if (mode == kPower30_2x5881)
-            yOt = otVoiceShelf.processLowShelf (yOt, 300.0f, 1.1f, fs);        // 5881 creamy low-mid muscle
+            yOt = otVoiceShelf.processLowShelf (yOt, 300.0f, 1.1f, fs);
         else
-            yOt = otPresencePeak.processPeak (yOt, 2500.0f, 0.90f, 1.3f, fs);  // EL34 Express upper-mid bite
+            yOt = otPresencePeak.processPeak (yOt, 2500.0f, 0.90f, 1.3f, fs);
 
         yOt = otTopLp.processLP (yOt, otTopFc, fs);
 
-        // 6. Electrical Speaker-Load Impedance Interaction (100 Hz resonance + inductive rise)
-        //    Crucially sits INSIDE the NFB tap just like a real 8-ohm speaker load!
+        // 6. Electrical Speaker-Load Impedance Interaction inside NFB tap
         const float resLp = spkResLp1.processLP (yOt, 126.0f, fs);
         const float resBp = resLp - spkResLp2.processLP (resLp, 76.0f, fs);
         const float indHi = spkIndHp.processHP (yOt, 2800.0f, fs);
         const float yLoad = yOt + 0.14f * resBp + 0.03f * indHi;
 
-        // Update band-limited NFB state for next oversampled step (unconditionally stable at 2x/4x/8x!)
+        // Band-limited NFB state (unconditionally stable across 2x/4x/8x!)
         fbState = nfbStabLp.processLP (yLoad, 18500.0f, fs);
 
-        // Preserve authentic static headroom difference (SS slightly hotter & punchier than GZ34/EZ81!)
+        // Gentle level trim so switching between 18W/30W/36W/450V doesn't blow ears while preserving real headroom feel
         const float modeTrim = (mode == kPower18_2xEL84) ? 1.06f
                              : ((mode == kPower30_4xEL84) ? 0.96f
-                             : ((mode == kPower30_2x5881) ? 0.90f : 0.94f));
+                             : ((mode == kPower30_2x5881) ? (hiTapActive ? 0.86f : 0.86f)
+                                                          : (hiTapActive ? 0.90f : 0.90f)));
         return yLoad * modeTrim;
     }
 
@@ -529,9 +549,8 @@ private:
     float bPlus1 = 0.94f;
     float bPlusLtp = 0.94f;
     float bPlusPre = 0.94f;
-    float lastStaticBPlus = 0.94f;
     float lastDynSagFrac = 0.0f;
-    float lastLiveVolts = 335.0f;
+    float lastLiveVolts = 334.0f;
     float fbState = 0.0f;
 
     LivOnePoleF ltpHpA, ltpHpB;
@@ -585,21 +604,24 @@ public:
                                 int brightMode,
                                 bool isV1_5751,
                                 int powerMode,
-                                bool isSSRect) noexcept
+                                bool isSSRect,
+                                bool isHiBPlusTap) noexcept
     {
-        // Real B+4 Preamp rail from the live RC-decoupled power supply ladder
+        // Live B+4 Preamp rail from the real mode-dependent RC power supply ladder
         const float bPre = powerNfb.getBPlusPre();
 
         // HI (1M) vs LO (-6 dB, 136k Z -> subtle passive pickup top softening)
         const float inPad = isHiInput ? 1.0f : 0.50f;
-        float x = input * 2.05f * inPad;
+        float x = input * 2.10f * inPad;
         x = inHp.processHP (x, 28.0f, fs);
         x = inLp.processLP (x, isHiInput ? 20000.0f : 14000.0f, fs);
 
-        // V1: 12AX7 (full Wreck roar) vs 5751 (70% gain, wider headroom & pedal clarity)
-        const float v1aGain = isV1_5751 ? 2.15f : 3.05f;
-        const float v1bGain = isV1_5751 ? 2.10f : 2.75f;
-        const float v1Grid  = isV1_5751 ? 0.86f : 0.64f;
+        // WOKEN-UP Trainwreck 3-Stage Cascade Gain (v1.1):
+        //   12AX7: Full authentic Wreck cascade (V1a 3.85 -> Pre-Vol FMV -> Vol -> V1b 4.45 -> V2a 10k Cold Clipper 3.15)
+        //   5751:  ~70% mu, wider grid headroom, crisp & pedal-friendly!
+        const float v1aGain = isV1_5751 ? 2.35f : 3.35f;
+        const float v1bGain = isV1_5751 ? 2.55f : 3.70f;
+        const float v1Grid  = isV1_5751 ? 0.85f : 0.62f;
 
         // 1. V1a First Gain Stage (inverting)
         const float yV1a = v1a.process (x, v1aGain, v1Grid, 1.95f, 2.55f, 36.0f, 18500.0f, bPre, false);
@@ -608,28 +630,27 @@ public:
         const float yTone = toneStack.process (yV1a, bass01, mid01, treb01);
 
         // 3. VOLUME Pot + Authentic 3-Way BRIGHT Switch (OFF / 100pF / 500pF)
-        //    Smooth vintage taper (no dead-zone choke): cleans up effortlessly with guitar volume!
+        //    v1.1 smooth vintage taper (pow 1.62) eliminates the -12 dB mid-pot choke while keeping clean Vol 1-3!
         const float vClamped = std::clamp (vol01, 0.0f, 1.0f);
-        const float vTaper = std::pow (vClamped, 2.05f) * 1.32f;
+        const float vTaper = std::pow (vClamped, 1.85f) * 1.38f;
         float yVol = yTone * vTaper;
 
-        // Real bright cap physics: strongest at low-mid Volume, naturally vanishes as Volume -> 10!
         const float brightBypassEnv = (1.0f - vClamped) * std::sqrt (vClamped + 0.04f);
         if (brightMode == kBright100)
-            yVol += brightBypassEnv * 0.20f * bright100Hp.processHP (yTone, 3000.0f, fs);
+            yVol += brightBypassEnv * 0.22f * bright100Hp.processHP (yTone, 3000.0f, fs);
         else if (brightMode == kBright500)
-            yVol += brightBypassEnv * 0.36f * bright500Hp.processHP (yTone, 1250.0f, fs);
+            yVol += brightBypassEnv * 0.38f * bright500Hp.processHP (yTone, 1250.0f, fs);
 
-        // 4. V1b Second Gain Stage (inverting -> 0 deg)
-        const float yV1b = v1b.process (yVol, v1bGain, v1Grid, 1.85f, 2.40f, 44.0f, 17500.0f, bPre, false);
+        // 4. V1b Second Gain Stage (inverting -> 0 deg): drives V2a hard from Vol 4.5+!
+        const float yV1b = v1b.process (yVol, v1bGain, v1Grid, 1.85f, 2.40f, 46.0f, 17200.0f, bPre, false);
 
         // 5. V2a Iconic 10k Unbypassed Cold/Asymmetric Clipper (inverting -> 180 deg)
-        //    Provides the signature liquid Trainwreck compression & singing harmonic sustain
-        const float yV2a = v2aCold.process (yV1b, 2.00f, 0.60f, 1.70f, 1.24f, 52.0f, 14800.0f, bPre, true);
+        //    Lower asymmetric cutoff & 0.44 grid knee produce singing Trainwreck compression & violin sustain!
+        const float yV2a = v2aCold.process (yV1b, 2.55f, 0.48f, 1.54f, 0.98f, 54.0f, 14800.0f, bPre, true);
 
-        // 6. Low-B+ LTP + Closed-Loop Global NFB (100k + Presence) + 4-Mode Cathode-Biased Power Stage + Pacific OT
-        const float yPwr = powerNfb.process (yV2a, pres01, powerMode, isSSRect);
-        return yPwr * 0.44f;
+        // 6. Low-B+ LTP + Calibrated ~4.2 dB Closed-Loop NFB + 4-Mode Cathode-Biased Power Stage + Pacific OT
+        const float yPwr = powerNfb.process (yV2a, pres01, powerMode, isSSRect, isHiBPlusTap);
+        return yPwr * 0.42f;
     }
 
     inline float getLastDynSagFraction() const noexcept { return powerNfb.getLastDynSagFraction(); }

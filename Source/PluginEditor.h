@@ -52,7 +52,8 @@ private:
                          const juce::String& topLabel,
                          const juce::String& bottomLabel,
                          bool isBottomSelected,
-                         juce::Colour activeCol);
+                         juce::Colour activeCol,
+                         bool isEnabledToggle = true);
 
     BarloLiverpoolAudioProcessor& audioProcessor;
     WreckLookAndFeel lnf;
@@ -112,10 +113,11 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> shelfLowAttach;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> shelfHighAttach;
 
-    // 3 Hardware Chrome Mini-Toggle Hitboxes
+    // 4 Hardware Chrome Mini-Toggle Hitboxes (HI/LO, 12AX7/5751, EZ81/GZ34 vs SS, 400V/450V B+ Tap)
     juce::Rectangle<int> inputToggleBounds;
     juce::Rectangle<int> v1ToggleBounds;
     juce::Rectangle<int> rectToggleBounds;
+    juce::Rectangle<int> bPlusTapToggleBounds;
 
     // Cached UI state
     bool isHiInput    = true;
@@ -123,13 +125,14 @@ private:
     bool isV1_5751    = false;
     int  powerMode    = 1;
     bool isSSRect     = false;
+    bool isHiBPlusTap = false;
     bool isActive     = true;
     int  ge7Route     = BarloLiverpoolAudioProcessor::kRoutePre;
     int  shelfRoute   = BarloLiverpoolAudioProcessor::kRoutePost;
     int  osMode       = 0;
     bool autoHq       = true;
     float displaySag  = 0.0f;
-    float displayVolt = 336.5f;
+    float displayVolt = 333.7f;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BarloLiverpoolAudioProcessorEditor)
 };
